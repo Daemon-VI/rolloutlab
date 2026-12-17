@@ -1,4 +1,4 @@
-import type { Decision, Flag, FlagRules, HistoryEntry, Session } from './types';
+import type { Decision, Flag, FlagRules, HistoryEntry, PublicDecision, Session } from './types';
 
 export class RequestError extends Error {
   constructor(
@@ -63,7 +63,7 @@ const flagPath = (key: string) => `/flags/${encodeURIComponent(key)}`;
 
 export const api = {
   evaluateCheckout: (userId: string, signal: AbortSignal) =>
-    request<Decision>('POST', '/evaluate', { flagKey: 'new-checkout', userId }, signal, 'public'),
+    request<PublicDecision>('POST', '/evaluate', { flagKey: 'new-checkout', userId }, signal, 'public'),
   login: (email: string, password: string) => request<Session>('POST', '/auth/login', { email, password }),
   listFlags: () => request<Flag[]>('GET', '/flags'),
   getFlag: (key: string) => request<Flag>('GET', flagPath(key)),

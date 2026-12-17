@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api, RequestError } from '../api/client';
-import type { Decision } from '../api/types';
-import { REASONS } from '../reasons';
+import type { PublicDecision } from '../api/types';
 
 const USERS = Array.from({ length: 20 }, (_, i) => `user-${String(i + 1).padStart(3, '0')}`);
 const CHECK_MS = 3000;
@@ -45,7 +44,7 @@ function CheckoutDemo({ onePage }: { onePage: boolean }) {
 }
 
 function Checkout({ userId }: { userId: string }) {
-  const [result, setResult] = useState<Decision | 'missing' | 'failed' | null>(null);
+  const [result, setResult] = useState<PublicDecision | 'missing' | 'failed' | null>(null);
 
   useEffect(() => {
     let pending: AbortController | undefined;
@@ -87,7 +86,7 @@ function Checkout({ userId }: { userId: string }) {
             {fallback ? (
               <p>{result === 'missing' ? 'The new-checkout flag is missing.' : 'The flag check failed.'} Using classic checkout until the next successful check.</p>
             ) : (
-              <p>New checkout is {result.enabled ? 'on' : 'off'} for {userId} because {REASONS[result.reason]}.</p>
+              <p>New checkout is {result.enabled ? 'on' : 'off'} for {userId}.</p>
             )}
           </>
         )}

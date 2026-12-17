@@ -34,6 +34,8 @@ export interface Decision {
   reason: 'KILL_SWITCH' | 'ALLOWLIST' | 'IN_ROLLOUT' | 'OUTSIDE_ROLLOUT';
 }
 
+export type PublicDecision = Pick<Decision, 'userId' | 'enabled'> & { flagKey: string };
+
 export interface Session {
   token: string;
   email: string;

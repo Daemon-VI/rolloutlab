@@ -16,7 +16,8 @@ export function evaluateRoutes() {
 
   router.post('/', limiter, async (req, res) => {
     const { flagKey, userId } = evaluateSchema.parse(req.body);
-    res.json({ flagKey, ...evaluateFlag(await getFlag(flagKey), userId) });
+    const { enabled } = evaluateFlag(await getFlag(flagKey), userId);
+    res.json({ flagKey, userId, enabled });
   });
 
   return router;

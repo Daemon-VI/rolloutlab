@@ -12,11 +12,19 @@ export async function login(email: string, password: string, jwtSecret: string) 
   const matches = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !matches) throw unauthorized('Email or password is incorrect');
 
-  const token = jwt.sign({}, jwtSecret, { subject: user.email, expiresIn: '8h', algorithm: 'HS256' });
+  const token = jwt.sign(
+    { userId: user._id.toString(), tokenVersion: user.tokenVersion },
+    jwtSecret,
+    { subject: user.email, expiresIn: '2h', algorithm: 'HS256' },
+  );
   return { token, email: user.email };
 }
 
 export async function upsertAdmin(email: string, password: string) {
   const passwordHash = await bcrypt.hash(password, HASH_ROUNDS);
-  await User.updateOne({ email: email.toLowerCase() }, { $set: { passwordHash } }, { upsert: true });
+  await User.updateOne(
+    { email: email.toLowerCase() },
+    { $set: { passwordHash }, $inc: { tokenVersion: 1 } },
+    { upsert: true },
+  );
 }

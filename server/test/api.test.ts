@@ -1,3 +1,4 @@
+import jwt from 'jsonwebtoken';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import request from 'supertest';
@@ -6,10 +7,12 @@ import { createApp } from '../src/app.js';
 import { connectDb } from '../src/db.js';
 import { AuditEntry } from '../src/models/AuditEntry.js';
 import { Flag } from '../src/models/Flag.js';
+import { User } from '../src/models/User.js';
 import { upsertAdmin } from '../src/services/authService.js';
 
 const ADMIN = { email: 'admin@example.com', password: 'correct-password' };
-const app = createApp({ jwtSecret: 'test-secret-that-is-long-enough-123' });
+const jwtSecret = 'test-secret-that-is-long-enough-123';
+const app = createApp({ jwtSecret });
 let mongo: MongoMemoryReplSet;
 let token: string;
 
@@ -35,6 +38,39 @@ afterAll(async () => {
 });
 
 describe('sign-in', () => {
+  it('issues two-hour sessions and rejects legacy tokens', async () => {
+    const claims = jwt.verify(token, jwtSecret) as jwt.JwtPayload;
+    expect(claims.exp! - claims.iat!).toBe(7200);
+    const legacy = jwt.sign({}, jwtSecret, { subject: ADMIN.email, expiresIn: '8h' });
+    await request(app).get('/api/flags').set('Authorization', `Bearer ${legacy}`).expect(401);
+  });
+
+  it('revokes sessions on password reset, deletion and account recreation', async () => {
+    const email = 'second@example.com';
+    const signIn = async (password: string) => {
+      const res = await request(app).post('/api/auth/login').send({ email, password }).expect(200);
+      return res.body.token as string;
+    };
+    const flags = (session: string) =>
+      request(app).get('/api/flags').set('Authorization', `Bearer ${session}`);
+
+    await upsertAdmin(email, ADMIN.password);
+    await User.updateOne({ email }, { $unset: { tokenVersion: 1 } });
+    const original = await signIn(ADMIN.password);
+    expect(jwt.decode(original)).toMatchObject({ tokenVersion: 0 });
+    await flags(original).expect(200);
+
+    await upsertAdmin(email, 'replacement-password');
+    await flags(original).expect(401);
+    const fresh = await signIn('replacement-password');
+    expect(jwt.decode(fresh)).toMatchObject({ tokenVersion: 1 });
+    await flags(fresh).expect(200);
+    await User.deleteOne({ email });
+    await flags(fresh).expect(401);
+    await upsertAdmin(email, ADMIN.password);
+    await flags(fresh).expect(401);
+  });
+
   it('gives the same answer for a wrong password and an unknown email', async () => {
     const wrong = await request(app).post('/api/auth/login').send({ ...ADMIN, password: 'nope' });
     const unknown = await request(app).post('/api/auth/login').send({ email: 'who@example.com', password: 'nope' });
@@ -125,10 +161,11 @@ describe('managing flags', () => {
 });
 
 describe('evaluating flags', () => {
-  it('answers without sign-in and explains the decision', async () => {
+  it('returns only the public fields without sign-in', async () => {
     await createFlag({ enabled: true, allowlist: ['priya'] });
     const res = await request(app).post('/api/evaluate').send({ flagKey: 'new-checkout', userId: 'priya' });
-    expect(res.body).toEqual({ flagKey: 'new-checkout', userId: 'priya', enabled: true, reason: 'ALLOWLIST' });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ flagKey: 'new-checkout', userId: 'priya', enabled: true });
   });
 
   it('returns 404 for an unknown flag and 400 for malformed JSON', async () => {

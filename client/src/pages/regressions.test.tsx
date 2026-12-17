@@ -103,6 +103,17 @@ function openShop(evaluate: (userId: string) => Response | Promise<Response>) {
   return user;
 }
 
+it('shows a public decision without a reason', async () => {
+  openShop((userId) => Response.json({ flagKey: flag.key, userId, enabled: false }));
+  await screen.findByText('New checkout is off for user-001.');
+});
+
+it('distinguishes a missing flag from other failures', async () => {
+  openShop(() => failure('Missing', 404));
+  await screen.findByText(/The new-checkout flag is missing/);
+  screen.getByRole('heading', { name: 'Classic checkout' });
+});
+
 it('falls back to classic checkout when evaluation fails', async () => {
   openShop(() => failure('Evaluation failed'));
   await screen.findByText(/The flag check failed/);
@@ -116,12 +127,12 @@ it('ignores a late response for the previous shopper', async () => {
   const first = new Promise<Response>((resolve) => { finishFirst = resolve; });
   const user = openShop((userId) => userId === 'user-001'
     ? first
-    : Response.json({ userId, enabled: true, reason: 'IN_ROLLOUT' }));
+    : Response.json({ flagKey: flag.key, userId, enabled: true }));
 
   await user.selectOptions(screen.getByRole('combobox', { name: 'Shopper' }), 'user-002');
   await screen.findByText(/New checkout is on for user-002/);
   // Deliver the old response even if the client already cancelled the request.
-  await act(async () => { finishFirst(Response.json(classic)); });
+  await act(async () => { finishFirst(Response.json({ flagKey: flag.key, userId: 'user-001', enabled: false })); });
   screen.getByRole('heading', { name: 'New one-page checkout' });
   screen.getByRole('button', { name: 'Place order' });
   expect(screen.queryByText('Classic checkout')).toBeNull();
