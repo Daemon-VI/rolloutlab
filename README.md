@@ -15,7 +15,7 @@ Releasing a feature to everyone at once means a bug also reaches everyone at onc
 - Always-on list for testers
 - One-click switch that turns a feature off for everyone
 - Preview of 100 sample users, showing who a change adds or removes before it is saved
-- Evaluation API that returns the decision and the reason for it
+- Public evaluation API for checkout decisions and a signed-in simulator that explains them
 - Change history for every flag: who changed what, when, with before and after values
 - Sample shop at `/shop` that uses the API like a separate app and falls back safely if it fails
 - Protection against two people overwriting each other's edits
@@ -65,7 +65,7 @@ npm test
 npm run typecheck
 ```
 
-The tests run against a real temporary MongoDB, not a mock.
+The server tests run against a real temporary MongoDB, not a mock. The frontend tests use the real pages and fake only the network.
 
 ## Architecture
 
@@ -96,17 +96,26 @@ The first matching rule wins:
 | Method and path | Sign-in | Purpose |
 |---|---|---|
 | `POST /api/auth/login` | No | Get a token |
-| `POST /api/evaluate` | No | Decide for one user: `{ flagKey, userId }` |
+| `POST /api/evaluate` | No | Send `{ flagKey, userId }` and receive only `{ flagKey, userId, enabled }` |
 | `GET, POST /api/flags` | Yes | List or create flags |
 | `GET, PATCH, DELETE /api/flags/:key` | Yes | Read, change or delete a flag. `PATCH` needs the current `version` in the body, `DELETE` needs `?version=` |
 | `GET /api/flags/:key/history` | Yes | Latest 100 changes |
-| `POST /api/simulate` | Yes | Preview unsaved rules for many users |
+| `POST /api/simulate` | Yes | Send `{ flag, userIds }` to preview unsaved rules. Each result contains `{ userId, enabled, reason }` |
+
+The shop checks every three seconds. If the flag is missing or the check fails, it explains the error and uses classic checkout until a check succeeds.
+
+### Admin sessions
+
+Login issues a two-hour JWT. Each protected request checks the account ID and token version against MongoDB. Setting a password increments the version and invalidates all earlier tokens for that account. Deleting the account also invalidates its tokens.
+
+Signing out clears the session in the current browser tab only. Other tabs and copies of the token can still work until expiry or account-wide invalidation. This is deliberate: the demo account is shared, so a server-side sign-out would sign everyone out.
 
 Errors always look like `{ "error": { "code", "message", "fields" } }`; `fields` appears only for validation errors.
 
 ## Known limitations
 
-- Every signed-in user is an admin; there are no roles.
+- Every signed-in user is an admin. Anyone with the shared demo credentials can edit flags, and history records the shared email. Use sample data only.
+- Login limits failed attempts to 20 per IP address in 15 minutes. There is no per-email limit, because anyone could then lock the real user out by entering wrong passwords on purpose.
 - The evaluation API is public, so anyone who knows a flag key can query it. It is rate limited.
 - Rate limits are kept in memory, so they are per server instance and reset on restart.
 - Deleting a flag and creating it again restarts its version at 1, so an editor left open on the old flag is not detected.
@@ -114,4 +123,13 @@ Errors always look like `{ "error": { "code", "message", "fields" } }`; `fields`
 
 ## AI development experience
 
-See [the Code0 log](docs/CODE0_LOG.md).
+I used the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0), with Codex as its provider, for four development tasks. I also used Claude Code for the base application, code review and browser testing.
+
+| Code0 task | How it helped | What checking found | Outcome |
+|---|---|---|---|
+| Change history panel | Planned and built the component, types and API call | It passed every test but flickered and lost its entries when a refresh failed | Fixed in a second request |
+| Sample shop | Built a separate consumer of the API with a safe fallback | The two checkouts looked almost the same | Redesigned so the effect of a flag is obvious |
+| Frontend tests | Wrote six regression tests | Each feature was broken on purpose to prove its test fails | All six breaks were caught |
+| Security review | Found three issues and fixed two | One suggestion would have let an attacker lock users out | Declined and documented |
+
+The [full log](docs/CODE0_LOG.md) has the requests, problems and verification for each task.

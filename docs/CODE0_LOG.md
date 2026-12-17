@@ -52,3 +52,19 @@ Code0 ran with Codex as its provider. Claude Code was used for the base applicat
 | A failed refresh clears the history | Keeps the previous history visible |
 | The shop shows the new checkout on failure | Falls back to classic checkout |
 | The shop accepts late replies | Ignores a late response for the previous shopper |
+
+## Task 4: Security review and fixes
+
+**Asked for:** a read-only review by Code0's Security Reviewer, covering sign-in, access control, input validation, injection, rate limits, error messages and the public endpoint.
+
+**What Code0 found:** no critical or high-severity issues, and three findings. Each one was decided separately:
+
+| Finding | Decision | Reason |
+|---|---|---|
+| Medium: the public API returned the reason, which revealed who is on the always-on list | Fixed | Other apps only need on or off. Signed-in admins still see the reason |
+| Medium: tokens stayed valid for eight hours, even after a password change | Fixed in part | Setting a password now cancels earlier tokens, and they last two hours. Sign-out stays local because the demo account is shared |
+| Low: sign-in limits are per IP address only | Declined | A per-email limit would let an attacker lock out the real user |
+
+**What Code0 changed:** the public response, the shop's wording, and a token version that is checked against the database on every protected request. It also refused old tokens for an account that is deleted and created again, which was not in the request.
+
+**Verification:** new tests cover the public response, token lifetime, password changes, deleted accounts and recreated accounts. The full suite passes with 32 server and 8 frontend tests. The running app was also checked in a browser (run with Claude Code): the public API returns no reason, the dashboard still explains decisions, and an invalid token leads back to the sign-in page.
