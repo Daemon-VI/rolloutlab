@@ -16,7 +16,7 @@ Releasing a feature to everyone at once means a bug also reaches everyone at onc
 - One-click switch that turns a feature off for everyone
 - Preview of 100 sample users, showing who a change adds or removes before it is saved
 - Evaluation API that returns the decision and the reason for it
-- Change history with before and after values (API: `GET /api/flags/:key/history`)
+- Change history for every flag: who changed what, when, with before and after values
 - Protection against two people overwriting each other's edits
 
 ![List of feature flags](docs/screenshots/flags.png)
