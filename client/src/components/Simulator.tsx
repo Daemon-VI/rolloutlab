@@ -2,16 +2,10 @@ import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import type { Decision, FlagRules } from '../api/types';
 import { ErrorNotice } from './ErrorNotice';
+import { REASONS } from '../reasons';
 
 const USERS = Array.from({ length: 100 }, (_, i) => `user-${String(i + 1).padStart(3, '0')}`);
 const DEBOUNCE_MS = 100;
-
-const REASONS: Record<Decision['reason'], string> = {
-  KILL_SWITCH: 'the flag is off for everyone',
-  ALLOWLIST: 'this user is on the always-on list',
-  IN_ROLLOUT: 'this user is inside the rollout percentage',
-  OUTSIDE_ROLLOUT: 'this user is outside the rollout percentage',
-};
 
 /** Asks the server to evaluate the sample users, so the browser never copies the rollout rules. */
 function useDecisions(rules: FlagRules) {

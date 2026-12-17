@@ -17,9 +17,20 @@ Releasing a feature to everyone at once means a bug also reaches everyone at onc
 - Preview of 100 sample users, showing who a change adds or removes before it is saved
 - Evaluation API that returns the decision and the reason for it
 - Change history for every flag: who changed what, when, with before and after values
+- Sample shop at `/shop` that uses the API like a separate app and falls back safely if it fails
 - Protection against two people overwriting each other's edits
 
 ![List of feature flags](docs/screenshots/flags.png)
+
+### See it work
+
+1. Open `/shop` and choose `user-002`. They get the classic checkout.
+2. In a second tab, sign in and raise **New checkout** to 50%.
+3. The shop switches to the new checkout within a few seconds, without a reload.
+
+| Flag off for this shopper | Flag on for this shopper |
+|---|---|
+| ![Classic three-step checkout](docs/screenshots/shop-classic.png) | ![New one-page checkout](docs/screenshots/shop-new.png) |
 
 ## Technologies
 

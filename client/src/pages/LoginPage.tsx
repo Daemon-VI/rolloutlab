@@ -1,4 +1,5 @@
 import { useState, type SubmitEvent } from 'react';
+import { Link } from 'react-router';
 import { api } from '../api/client';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { useSession } from '../session';
@@ -32,6 +33,7 @@ export function LoginPage() {
         <ErrorNotice error={error} />
         <button disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
+      <p><Link to="/shop">Try the sample shop</Link></p>
     </main>
   );
 }

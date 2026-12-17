@@ -27,8 +27,10 @@ export const setSessionExpiredHandler = (handler: () => void) => {
   onSessionExpired = handler;
 };
 
-async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
-  const token = readSession()?.token;
+async function request<T>(
+  method: string, path: string, body?: unknown, signal?: AbortSignal, access: 'session' | 'public' = 'session',
+): Promise<T> {
+  const token = access === 'session' ? readSession()?.token : undefined;
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
@@ -60,6 +62,8 @@ export type FlagChanges = Partial<Omit<Flag, 'key' | 'version' | 'updatedAt'>>;
 const flagPath = (key: string) => `/flags/${encodeURIComponent(key)}`;
 
 export const api = {
+  evaluateCheckout: (userId: string, signal: AbortSignal) =>
+    request<Decision>('POST', '/evaluate', { flagKey: 'new-checkout', userId }, signal, 'public'),
   login: (email: string, password: string) => request<Session>('POST', '/auth/login', { email, password }),
   listFlags: () => request<Flag[]>('GET', '/flags'),
   getFlag: (key: string) => request<Flag>('GET', flagPath(key)),
