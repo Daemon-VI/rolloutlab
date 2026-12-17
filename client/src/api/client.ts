@@ -47,10 +47,11 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
 
   if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => null);
-  if (response.ok) return data as T;
+  if (response.ok && data !== null) return data as T;
 
   // A 401 while signed in means the token expired. During sign-in it means a wrong password.
-  if (response.status === 401 && token) onSessionExpired();
+  // The token check stops a late reply from an old session ending a new one.
+  if (response.status === 401 && token && token === readSession()?.token) onSessionExpired();
   throw new RequestError(response.status, data?.error?.message ?? 'Something went wrong', data?.error?.fields);
 }
 
@@ -67,7 +68,7 @@ export const api = {
   createFlag: (input: { key: string; name: string; description: string }) => request<Flag>('POST', '/flags', input),
   updateFlag: (key: string, version: number, changes: FlagChanges) =>
     request<Flag>('PATCH', flagPath(key), { version, ...changes }),
-  deleteFlag: (key: string) => request<void>('DELETE', flagPath(key)),
+  deleteFlag: (key: string, version: number) => request<void>('DELETE', `${flagPath(key)}?version=${version}`),
   simulate: (flag: FlagRules, userIds: string[], signal?: AbortSignal) =>
     request<Decision[]>('POST', '/simulate', { flag, userIds }, signal),
 };

@@ -4,7 +4,7 @@ import { api } from '../api/client';
 import { ErrorNotice } from './ErrorNotice';
 
 const toKey = (name: string) =>
-  name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 64);
+  name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 64).replace(/^-|-$/g, '');
 
 export function CreateFlagForm({ onCancel }: { onCancel: () => void }) {
   const navigate = useNavigate();
@@ -39,7 +39,7 @@ export function CreateFlagForm({ onCancel }: { onCancel: () => void }) {
       <ErrorNotice error={error} />
       <div className="actions">
         <button disabled={busy}>{busy ? 'Creating…' : 'Create flag'}</button>
-        <button type="button" className="quiet" onClick={onCancel}>Cancel</button>
+        <button type="button" className="quiet" disabled={busy} onClick={onCancel}>Cancel</button>
       </div>
     </form>
   );

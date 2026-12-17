@@ -8,7 +8,8 @@ import { ErrorNotice } from '../components/ErrorNotice';
 function status(flag: Flag) {
   if (!flag.enabled) return 'Off for everyone';
   if (flag.rolloutPercentage === 100) return 'On for everyone';
-  return `On for ${flag.rolloutPercentage}% of users`;
+  const extra = flag.allowlist.length;
+  return `On for ${flag.rolloutPercentage}% of users${extra ? ` + ${extra} always on` : ''}`;
 }
 
 export function FlagsPage() {

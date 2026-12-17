@@ -19,8 +19,13 @@ describe('bucketFor', () => {
     expect(buckets.filter((b) => !Number.isInteger(b) || b < 0 || b > 99)).toEqual([]);
   });
 
-  it('gives the same user the same bucket every time', () => {
-    expect(bucketFor('new-checkout', 'priya')).toBe(bucketFor('new-checkout', 'priya'));
+  // Fixed values: a different hash would silently reshuffle every live rollout.
+  it.each([
+    ['new-checkout', 'priya', 62],
+    ['new-checkout', 'user-001', 15],
+    ['dark-mode', 'priya', 3],
+  ])('keeps %s / %s in bucket %i', (flagKey, userId, bucket) => {
+    expect(bucketFor(flagKey, userId)).toBe(bucket);
   });
 
   it('gives a user independent buckets for different flags', () => {

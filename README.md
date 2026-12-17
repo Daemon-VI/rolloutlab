@@ -27,7 +27,7 @@ MongoDB with Mongoose, Express 5, React 19 with Vite, Node.js, TypeScript, Zod, 
 
 ## Run it
 
-You need Node.js 22 or newer.
+You need Node.js 24 or newer.
 
 ### Quick demo, no database needed
 
@@ -87,7 +87,7 @@ The first matching rule wins:
 | `POST /api/auth/login` | No | Get a token |
 | `POST /api/evaluate` | No | Decide for one user: `{ flagKey, userId }` |
 | `GET, POST /api/flags` | Yes | List or create flags |
-| `GET, PATCH, DELETE /api/flags/:key` | Yes | Read, change or delete a flag |
+| `GET, PATCH, DELETE /api/flags/:key` | Yes | Read, change or delete a flag. `PATCH` needs the current `version` in the body, `DELETE` needs `?version=` |
 | `GET /api/flags/:key/history` | Yes | Latest 100 changes |
 | `POST /api/simulate` | Yes | Preview unsaved rules for many users |
 
@@ -98,6 +98,7 @@ Errors always look like `{ "error": { "code", "message", "fields" } }`; `fields`
 - Every signed-in user is an admin; there are no roles.
 - The evaluation API is public, so anyone who knows a flag key can query it. It is rate limited.
 - Rate limits are kept in memory, so they are per server instance and reset on restart.
+- Deleting a flag and creating it again restarts its version at 1, so an editor left open on the old flag is not detected.
 - Each evaluation reads the flag from MongoDB; there is no cache.
 
 ## AI development experience

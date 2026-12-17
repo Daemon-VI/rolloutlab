@@ -11,14 +11,16 @@ interface AppOptions {
   jwtSecret: string;
   /** Folder with the built React app. Left out in tests, which only use the API. */
   clientDir?: string;
+  /** How many reverse proxies sit in front of the app. Leave at 0 when clients connect directly. */
+  trustProxyHops?: number;
 }
 
-export function createApp({ jwtSecret, clientDir }: AppOptions) {
+export function createApp({ jwtSecret, clientDir, trustProxyHops = 0 }: AppOptions) {
   const app = express();
   const auth = requireAuth(jwtSecret);
 
-  // The hosting platform puts one proxy in front of the app; rate limits need the real client IP.
-  app.set('trust proxy', 1);
+  // Rate limits use the client IP. Trusting a proxy that is not there would let callers fake it.
+  app.set('trust proxy', trustProxyHops);
   app.use(helmet());
   app.use(express.json({ limit: '100kb' }));
 

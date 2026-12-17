@@ -11,7 +11,7 @@ interface Props {
   onReload: () => void;
 }
 
-const parseIds = (text: string) => [...new Set(text.split(/[\s,]+/).filter(Boolean))];
+const parseIds = (text: string) => [...new Set(text.split('\n').map((id) => id.trim()).filter(Boolean))];
 
 export function FlagEditor({ flag, onSaved, onReload }: Props) {
   const navigate = useNavigate();
@@ -26,7 +26,7 @@ export function FlagEditor({ flag, onSaved, onReload }: Props) {
     () => ({ key: flag.key, enabled: flag.enabled, rolloutPercentage: percentage, allowlist }),
     [flag.key, flag.enabled, percentage, allowlist],
   );
-  const changed = percentage !== flag.rolloutPercentage || allowlist.join() !== flag.allowlist.join();
+  const changed = percentage !== flag.rolloutPercentage || allowlist.join('\n') !== flag.allowlist.join('\n');
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -42,7 +42,7 @@ export function FlagEditor({ flag, onSaved, onReload }: Props) {
   const save = (changes: FlagChanges) => run(async () => onSaved(await api.updateFlag(flag.key, flag.version, changes)));
   const remove = () =>
     run(async () => {
-      await api.deleteFlag(flag.key);
+      await api.deleteFlag(flag.key, flag.version);
       navigate('/');
     });
 
@@ -53,10 +53,15 @@ export function FlagEditor({ flag, onSaved, onReload }: Props) {
           <h1>{flag.name}</h1>
           <p><code>{flag.key}</code> {flag.description}</p>
         </div>
-        {/* Saves straight away: in an emergency there should be no second step. */}
-        <button className={flag.enabled ? 'danger' : ''} disabled={busy} onClick={() => save({ enabled: !flag.enabled })}>
-          {flag.enabled ? 'Turn off for everyone' : 'Turn on'}
-        </button>
+        {flag.enabled ? (
+          // Saves straight away: in an emergency there should be no second step.
+          <button className="danger" disabled={busy} onClick={() => save({ enabled: false })}>Turn off for everyone</button>
+        ) : (
+          // Includes the rollout on screen, so an unsaved 10% can never go live as the saved 100%.
+          <button disabled={busy} onClick={() => save({ enabled: true, rolloutPercentage: percentage, allowlist })}>
+            Turn on at {percentage}%
+          </button>
+        )}
       </div>
 
       <ErrorNotice error={error} />
@@ -64,13 +69,14 @@ export function FlagEditor({ flag, onSaved, onReload }: Props) {
 
       <div className="editor">
         <section>
-          <label className="slider">
-            <span>Rollout <output>{percentage}%</output></span>
-            <input type="range" min={0} max={100} value={percentage} onChange={(e) => setPercentage(e.target.valueAsNumber)} />
-          </label>
+          <div className="slider">
+            <label htmlFor="rollout">Rollout</label>
+            <output htmlFor="rollout">{percentage}%</output>
+            <input id="rollout" type="range" min={0} max={100} disabled={busy} value={percentage} onChange={(e) => setPercentage(e.target.valueAsNumber)} />
+          </div>
           <label>
             Always on for these users
-            <textarea rows={4} value={allowlistText} onChange={(e) => setAllowlistText(e.target.value)} />
+            <textarea rows={4} disabled={busy} value={allowlistText} onChange={(e) => setAllowlistText(e.target.value)} />
             <small>One user ID per line. They get the feature at any percentage, unless the flag is off.</small>
           </label>
           <div className="actions">

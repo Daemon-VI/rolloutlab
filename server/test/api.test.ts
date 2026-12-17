@@ -42,9 +42,21 @@ describe('sign-in', () => {
     expect(wrong.body).toEqual(unknown.body);
   });
 
-  it('protects flag management', async () => {
-    expect((await request(app).get('/api/flags')).status).toBe(401);
-    expect((await request(app).get('/api/flags').set('Authorization', 'Bearer fake')).status).toBe(401);
+  it.each([
+    ['get', '/api/flags'],
+    ['post', '/api/flags'],
+    ['get', '/api/flags/new-checkout'],
+    ['patch', '/api/flags/new-checkout'],
+    ['delete', '/api/flags/new-checkout'],
+    ['get', '/api/flags/new-checkout/history'],
+    ['post', '/api/simulate'],
+  ] as const)('requires a valid token for %s %s', async (method, url) => {
+    expect((await request(app)[method](url)).status).toBe(401);
+    expect((await request(app)[method](url).set('Authorization', 'Bearer fake')).status).toBe(401);
+  });
+
+  it('ignores a faked client address when no proxy is trusted', () => {
+    expect(app.get('trust proxy')).toBe(0);
   });
 });
 
@@ -96,9 +108,17 @@ describe('managing flags', () => {
     expect((await Flag.findOne({ key: 'new-checkout' }))?.enabled).toBe(false);
   });
 
+  it('refuses to delete a flag that changed since it was opened', async () => {
+    await createFlag();
+    await asAdmin('patch', '/api/flags/new-checkout').send({ version: 1, enabled: true });
+    expect((await asAdmin('delete', '/api/flags/new-checkout?version=1')).status).toBe(409);
+    expect((await asAdmin('delete', '/api/flags/new-checkout')).status).toBe(400);
+    expect(await Flag.countDocuments()).toBe(1);
+  });
+
   it('deletes a flag but keeps its history', async () => {
     await createFlag();
-    expect((await asAdmin('delete', '/api/flags/new-checkout')).status).toBe(204);
+    expect((await asAdmin('delete', '/api/flags/new-checkout?version=1')).status).toBe(204);
     expect((await asAdmin('get', '/api/flags/new-checkout')).status).toBe(404);
     expect((await asAdmin('get', '/api/flags/new-checkout/history')).body).toHaveLength(2);
   });

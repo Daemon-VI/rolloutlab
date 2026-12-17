@@ -8,7 +8,11 @@ const config = loadConfig();
 await connectDb(config.MONGODB_URI);
 
 const clientDir = fileURLToPath(new URL('../../client/dist', import.meta.url));
-const app = createApp({ jwtSecret: config.JWT_SECRET, clientDir });
+const app = createApp({
+  jwtSecret: config.JWT_SECRET,
+  clientDir,
+  trustProxyHops: config.TRUST_PROXY_HOPS,
+});
 const server = app.listen(config.PORT, () => console.log(`RolloutLab is running on port ${config.PORT}`));
 
 process.on('SIGTERM', () => {

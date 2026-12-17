@@ -30,7 +30,8 @@ button {
 button.danger { background: var(--danger); border-color: var(--danger); }
 button.quiet { background: transparent; color: inherit; border-color: var(--line); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
-:focus-visible { outline: 3px solid var(--added); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.topbar :focus-visible { outline-color: var(--added); }
 
 label { display: grid; gap: 6px; font-weight: 600; }
 input, textarea {
@@ -70,7 +71,7 @@ form { display: grid; gap: 16px; }
 .editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 40px; }
 .editor section { display: grid; gap: 20px; align-content: start; }
 .editor h2 { margin: 0; }
-.slider span { display: flex; justify-content: space-between; align-items: baseline; }
+.slider { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; }
 .slider output { font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
 
 .users { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; min-height: 200px; }

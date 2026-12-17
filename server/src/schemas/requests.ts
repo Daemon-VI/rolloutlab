@@ -1,6 +1,13 @@
+import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 
-const userId = z.string().trim().min(1).max(128);
+// The dashboard edits the allowlist as one ID per line, so an ID cannot contain a line break.
+const userId = z
+  .string()
+  .trim()
+  .min(1)
+  .max(128)
+  .regex(/^[^\r\n]+$/, 'A user ID cannot contain a line break');
 const flagKey = z
   .string()
   .min(2)
@@ -21,9 +28,15 @@ const details = {
   description: z.string().trim().max(500),
 };
 
+/** bcrypt silently ignores everything after 72 bytes, so longer passwords are refused. */
+export const passwordSchema = z
+  .string()
+  .min(1)
+  .refine((password) => !bcrypt.truncates(password), 'Password is too long');
+
 export const loginSchema = z.strictObject({
   email: z.email(),
-  password: z.string().min(1).max(72),
+  password: passwordSchema,
 });
 
 export const createFlagSchema = z.strictObject({
@@ -44,6 +57,9 @@ export const updateFlagSchema = z.strictObject({
   rolloutPercentage: rollout.rolloutPercentage.optional(),
   allowlist: rollout.allowlist.optional(),
 });
+
+// Sent as ?version=3, so it arrives as text.
+export const deleteFlagSchema = z.strictObject({ version: z.coerce.number().int().positive() });
 
 export const evaluateSchema = z.strictObject({ flagKey, userId });
 

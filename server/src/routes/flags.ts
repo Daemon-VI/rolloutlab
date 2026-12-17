@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { actorOf } from '../middleware/requireAuth.js';
-import { createFlagSchema, updateFlagSchema } from '../schemas/requests.js';
+import { createFlagSchema, deleteFlagSchema, updateFlagSchema } from '../schemas/requests.js';
 import * as flags from '../services/flagService.js';
 
 export const flagRoutes = Router();
@@ -22,7 +22,8 @@ flagRoutes.patch('/:key', async (req, res) => {
 });
 
 flagRoutes.delete('/:key', async (req, res) => {
-  await flags.deleteFlag(req.params.key, actorOf(res));
+  const { version } = deleteFlagSchema.parse(req.query);
+  await flags.deleteFlag(req.params.key, version, actorOf(res));
   res.status(204).end();
 });
 

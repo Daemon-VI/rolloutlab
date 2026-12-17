@@ -20,6 +20,8 @@ function diff(before: Audited, after: Audited) {
 
 const isDuplicateKey = (err: unknown) => err instanceof mongoose.mongo.MongoServerError && err.code === 11000;
 
+const staleVersion = () => conflict('Someone else changed this flag. Reload it and try again');
+
 export const listFlags = () => Flag.find().sort({ updatedAt: -1 }).lean();
 
 export async function getFlag(key: string) {
@@ -47,9 +49,7 @@ export async function updateFlag(key: string, { version, ...changes }: UpdateFla
   return mongoose.connection.transaction(async (session) => {
     const before = await Flag.findOne({ key }).session(session).lean();
     if (!before) throw notFound(`Flag "${key}" does not exist`);
-    if (before.version !== version) {
-      throw conflict('Someone else changed this flag. Reload it and try again');
-    }
+    if (before.version !== version) throw staleVersion();
 
     const changedFields = diff(before, { ...before, ...changes });
     if (changedFields.length === 0) return before;
@@ -67,10 +67,13 @@ export async function updateFlag(key: string, { version, ...changes }: UpdateFla
   });
 }
 
-export async function deleteFlag(key: string, actor: string) {
+export async function deleteFlag(key: string, version: number, actor: string) {
   await mongoose.connection.transaction(async (session) => {
-    const flag = await Flag.findOneAndDelete({ key }, { session }).lean();
+    const flag = await Flag.findOne({ key }).session(session).lean();
     if (!flag) throw notFound(`Flag "${key}" does not exist`);
+    if (flag.version !== version) throw staleVersion();
+
+    await Flag.deleteOne({ key, version }, { session });
     await AuditEntry.create([{ flagKey: key, action: 'deleted', actor, changes: diff(flag, {}) }], { session });
   });
 }
