@@ -11,6 +11,23 @@ export interface Flag {
 
 export type FlagRules = Pick<Flag, 'key' | 'enabled' | 'rolloutPercentage' | 'allowlist'>;
 
+type HistoryField = 'name' | 'description' | 'enabled' | 'rolloutPercentage' | 'allowlist';
+
+export interface HistoryChange {
+  field: HistoryField;
+  before?: Flag[HistoryField];
+  after?: Flag[HistoryField];
+}
+
+export interface HistoryEntry {
+  _id: string;
+  flagKey: string;
+  action: 'created' | 'updated' | 'deleted';
+  actor: string;
+  createdAt: string;
+  changes: HistoryChange[];
+}
+
 export interface Decision {
   userId: string;
   enabled: boolean;

@@ -1,4 +1,4 @@
-import type { Decision, Flag, FlagRules, Session } from './types';
+import type { Decision, Flag, FlagRules, HistoryEntry, Session } from './types';
 
 export class RequestError extends Error {
   constructor(
@@ -62,6 +62,8 @@ export const api = {
   login: (email: string, password: string) => request<Session>('POST', '/auth/login', { email, password }),
   listFlags: () => request<Flag[]>('GET', '/flags'),
   getFlag: (key: string) => request<Flag>('GET', flagPath(key)),
+  getFlagHistory: (key: string, signal?: AbortSignal) =>
+    request<HistoryEntry[]>('GET', `${flagPath(key)}/history`, undefined, signal),
   createFlag: (input: { key: string; name: string; description: string }) => request<Flag>('POST', '/flags', input),
   updateFlag: (key: string, version: number, changes: FlagChanges) =>
     request<Flag>('PATCH', flagPath(key), { version, ...changes }),
