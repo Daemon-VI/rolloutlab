@@ -2,6 +2,8 @@
 
 Release a feature to a few users first, expand gradually, and switch it off instantly without redeploying.
 
+**Live demo:** [dashboard](https://rolloutlab.onrender.com) and [sample shop](https://rolloutlab.onrender.com/shop). The shop needs no sign-in; the dashboard sign-in is in the submission email. The free host sleeps when idle, so the first visit can take about a minute.
+
 ![Rollout preview showing which sample users a change would add](docs/screenshots/rollout.png)
 
 ## The problem
