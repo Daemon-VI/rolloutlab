@@ -1,11 +1,19 @@
 # Code0 development log
 
-Fill in one entry right after each task, while the details are fresh. Only record what really happened.
+Code0 ran with Codex as its provider. Claude Code was used for the base application, code review and browser testing, so the entries below say which tool did what.
 
-## Task 1: (title)
+## Task 1: Change history panel
 
-- **What I asked Code0:**
-- **What it produced:**
-- **What I checked myself:**
-- **What I changed or rejected:**
-- **Outcome:** (commit, test result, screenshot)
+**Asked for:** a panel on the flag page showing who changed what and when, using the existing history API, with loading, empty and error states.
+
+**What Code0 did:** it read the API and the flag page first and submitted a six-step plan. After I approved the plan, it added the `FlagHistory` component, its types and the API call. I added three requirements on approval: no "undefined" for newly created flags, readable values, and an editor that keeps working if history fails.
+
+![Code0's plan waiting for approval](screenshots/code0-task1-plan.png)
+
+**Problem found in review:** the first version passed all tests, but it cleared the list before every refresh. The history flickered after each save and disappeared if the refresh failed.
+
+**Second request:** keep the old entries visible during a refresh, without showing one flag's history on another flag's page. Code0 removed the reset and added a React `key` for each flag. That also fixed an existing bug where a slow response could show the wrong flag.
+
+**Verification:** Code0's own browser checks used simulated API responses because the demo would not start for it. The panel was then tested against the real API and database, with the history request deliberately slowed down and then blocked (run with Claude Code). Entries stayed visible in both cases.
+
+![Code0's summary of the first version](screenshots/code0-task1-result.png)
