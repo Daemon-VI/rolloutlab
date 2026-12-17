@@ -1,0 +1,90 @@
+:root {
+  --ink: #17362f;
+  --muted: #55706a;
+  --line: #cddad5;
+  --page: #f3f7f5;
+  --panel: #ffffff;
+  --on: #1f7a5f;
+  --added: #f2b134;
+  --danger: #b3361f;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--page);
+  line-height: 1.5;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { margin: 0; font-size: 1.75rem; line-height: 1.2; }
+h2 { margin: 0 0 16px; font-size: 1.1rem; }
+p { margin: 8px 0; }
+a { color: inherit; }
+small { color: var(--muted); font-weight: 400; }
+code { font-family: Consolas, ui-monospace, monospace; font-size: 0.875rem; color: var(--muted); }
+
+button {
+  font: inherit; font-weight: 600; color: #fff; background: var(--ink);
+  border: 1px solid var(--ink); border-radius: 6px; padding: 8px 14px; cursor: pointer;
+}
+button.danger { background: var(--danger); border-color: var(--danger); }
+button.quiet { background: transparent; color: inherit; border-color: var(--line); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--added); outline-offset: 2px; }
+
+label { display: grid; gap: 6px; font-weight: 600; }
+input, textarea {
+  font: inherit; font-weight: 400; color: inherit; background: #fff; width: 100%;
+  border: 1px solid #8ba39b; border-radius: 6px; padding: 8px 10px;
+}
+input[type='range'] { padding: 0; border: 0; height: 28px; accent-color: var(--on); }
+
+.topbar { display: flex; align-items: center; gap: 16px; padding: 10px 20px; color: #fff; background: var(--ink); }
+.topbar .quiet { white-space: nowrap; border-color: #6f8f86; }
+.brand { font-weight: 700; font-size: 1.1rem; text-decoration: none; margin-right: auto; }
+.account { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.login { max-width: 400px; padding-top: 14vh; }
+form { display: grid; gap: 16px; }
+.login form { margin-top: 24px; }
+.create { padding: 20px; margin-bottom: 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+.back { display: inline-block; margin-bottom: 12px; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.notice { margin: 0 0 16px; padding: 8px 14px; color: #7d2211; background: #fdece8; border: 1px solid #e7b3a7; border-radius: 6px; }
+.notice p { margin: 0; }
+.notice ul { margin: 4px 0 0; padding-left: 20px; }
+
+.flags { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.flags a {
+  display: grid; grid-template-columns: 1fr 200px 180px; gap: 24px; align-items: center;
+  padding: 16px 8px; text-decoration: none; border-bottom: 1px solid var(--line);
+}
+.flags a:hover { background: var(--panel); }
+.flag-name { display: grid; font-weight: 600; overflow-wrap: anywhere; }
+.track { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.fill { display: block; height: 100%; background: var(--on); }
+.fill.off { background: #9db0aa; }
+
+.editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 40px; }
+.editor section { display: grid; gap: 20px; align-content: start; }
+.editor h2 { margin: 0; }
+.slider span { display: flex; justify-content: space-between; align-items: baseline; }
+.slider output { font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
+
+.users { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; min-height: 200px; }
+.user { padding: 0; aspect-ratio: 1.6; border-radius: 4px; border: 1px solid transparent; }
+.user.on { background: var(--on); }
+.user.added { background: var(--added); border-color: #a87200; }
+.user.removed { background: #fff; border: 2px dashed var(--danger); }
+.user.off { background: #dfe8e4; border-color: #b9c9c3; }
+.user[aria-pressed='true'] { outline: 3px solid var(--ink); outline-offset: 1px; }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.875rem; }
+.legend .user { width: 20px; aspect-ratio: 1.4; }
+.legend .user:not(:first-child) { margin-left: 10px; }
+
+@media (max-width: 760px) {
+  .editor { grid-template-columns: 1fr; }
+  .flags a { grid-template-columns: 1fr; gap: 8px; }
+}
