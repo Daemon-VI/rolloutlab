@@ -33,3 +33,22 @@ Code0 ran with Codex as its provider. Claude Code was used for the base applicat
 **Known trade-off:** if the decision changes while someone is typing, the checkout is replaced and the typed address is lost. A real shop should decide once and keep that answer for the whole checkout.
 
 ![Code0's summary of the finished shop](screenshots/code0-task2-result.png)
+
+## Task 3: Frontend regression tests
+
+**Asked for:** tests for six workflows that had gone wrong or could easily go wrong, faking only the network, with proof that each test can fail.
+
+**What Code0 did:** it added six tests that use the real pages, and made `npm test` run the server and client suites together.
+
+**Problem along the way:** Code0 stopped because PowerShell blocked the `npm` script. Using `npm.cmd` solved it.
+
+**Verification:** Code0 marked its break-and-restore checks as done. They were then repeated independently (run with Claude Code): each feature was broken on purpose, and each time only the matching test failed. All tests passed again once the code was restored.
+
+| Change made on purpose | Test that failed |
+|---|---|
+| Turning on ignores the rollout on screen | Turns on the flag at the displayed rollout |
+| A 409 no longer offers a reload | Shows the conflict message and Reload flag |
+| A failed preview keeps the old users | Clears sample users when a new preview fails |
+| A failed refresh clears the history | Keeps the previous history visible |
+| The shop shows the new checkout on failure | Falls back to classic checkout |
+| The shop accepts late replies | Ignores a late response for the previous shopper |
