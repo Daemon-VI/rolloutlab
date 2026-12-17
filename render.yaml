@@ -1,0 +1,22 @@
+# Render hosting. One service runs the API and serves the built React app.
+services:
+  - type: web
+    name: rolloutlab
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    # Deploy only after the GitHub checks pass.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      # Secrets are typed into Render and never stored here.
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
