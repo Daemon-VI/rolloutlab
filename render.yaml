@@ -13,9 +13,9 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "24"
-      # Cloudflare and Render both forward requests. With 1, all visitors share a rate limit.
+      # Measured on the live site: with 1 or 2, visitors share rate limits because a proxy address is used.
       - key: TRUST_PROXY_HOPS
-        value: "2"
+        value: "3"
       # Secrets are typed into Render and never stored here.
       - key: MONGODB_URI
         sync: false
