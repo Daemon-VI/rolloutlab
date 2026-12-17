@@ -17,3 +17,19 @@ Code0 ran with Codex as its provider. Claude Code was used for the base applicat
 **Verification:** Code0's own browser checks used simulated API responses because the demo would not start for it. The panel was then tested against the real API and database, with the history request deliberately slowed down and then blocked (run with Claude Code). Entries stayed visible in both cases.
 
 ![Code0's summary of the first version](screenshots/code0-task1-result.png)
+
+## Task 2: Sample shop that uses the API
+
+**Asked for:** a public `/shop` page that behaves like a separate app: it asks the evaluation API about one shopper, shows the matching checkout, picks up dashboard changes by itself and falls back to the classic checkout if RolloutLab cannot answer.
+
+**What Code0 did:** it planned the work, then added the page, a public API call that never sends the dashboard's login token, and a shared list of reasons so the dashboard and shop explain decisions in the same words.
+
+**Problem found in review:** the logic was right, but the two checkouts differed only in their heading, so the effect of a flag was hard to see.
+
+**Second request:** make the checkouts clearly different, keep what the shopper typed while the decision stays the same, and announce only decision changes to screen readers.
+
+**Verification:** Code0 ran the type check, tests and build, but could not run the demo or a browser in its environment. The page was then tested in two browser tabs against the real API and database (run with Claude Code): changing the rollout, switching the flag off, blocking the API, deleting the flag, slow replies for a previous shopper, and typing during checks.
+
+**Known trade-off:** if the decision changes while someone is typing, the checkout is replaced and the typed address is lost. A real shop should decide once and keep that answer for the whole checkout.
+
+![Code0's summary of the finished shop](screenshots/code0-task2-result.png)
