@@ -1,0 +1,17 @@
+{
+  "name": "rolloutlab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Feature flags with gradual, stable rollouts and an instant kill switch",
+  "engines": { "node": ">=22" },
+  "workspaces": ["server", "client"],
+  "scripts": {
+    "demo": "npm run build && npm run demo -w server",
+    "dev:server": "npm run dev -w server",
+    "dev:client": "npm run dev -w client",
+    "build": "npm run build -w client && npm run build -w server",
+    "start": "npm start -w server",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm test -w server"
+  }
+}

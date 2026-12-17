@@ -1,0 +1,127 @@
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
+import mongoose from 'mongoose';
+import request from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createApp } from '../src/app.js';
+import { connectDb } from '../src/db.js';
+import { AuditEntry } from '../src/models/AuditEntry.js';
+import { Flag } from '../src/models/Flag.js';
+import { upsertAdmin } from '../src/services/authService.js';
+
+const ADMIN = { email: 'admin@example.com', password: 'correct-password' };
+const app = createApp({ jwtSecret: 'test-secret-that-is-long-enough-123' });
+let mongo: MongoMemoryReplSet;
+let token: string;
+
+const asAdmin = (method: 'get' | 'post' | 'patch' | 'delete', url: string) =>
+  request(app)[method](url).set('Authorization', `Bearer ${token}`);
+const createFlag = (overrides = {}) =>
+  asAdmin('post', '/api/flags').send({ key: 'new-checkout', name: 'New checkout', ...overrides });
+
+beforeAll(async () => {
+  mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+  await connectDb(mongo.getUri('test'));
+  await upsertAdmin(ADMIN.email, ADMIN.password);
+  token = (await request(app).post('/api/auth/login').send(ADMIN)).body.token;
+});
+
+beforeEach(async () => {
+  await Promise.all([Flag.deleteMany(), AuditEntry.deleteMany()]);
+});
+
+afterAll(async () => {
+  await mongoose.disconnect();
+  await mongo?.stop();
+});
+
+describe('sign-in', () => {
+  it('gives the same answer for a wrong password and an unknown email', async () => {
+    const wrong = await request(app).post('/api/auth/login').send({ ...ADMIN, password: 'nope' });
+    const unknown = await request(app).post('/api/auth/login').send({ email: 'who@example.com', password: 'nope' });
+    expect([wrong.status, unknown.status]).toEqual([401, 401]);
+    expect(wrong.body).toEqual(unknown.body);
+  });
+
+  it('protects flag management', async () => {
+    expect((await request(app).get('/api/flags')).status).toBe(401);
+    expect((await request(app).get('/api/flags').set('Authorization', 'Bearer fake')).status).toBe(401);
+  });
+});
+
+describe('managing flags', () => {
+  it('creates a flag that is off by default', async () => {
+    const res = await createFlag();
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ enabled: false, rolloutPercentage: 0, version: 1 });
+  });
+
+  it('rejects a duplicate key and leaves no audit entry behind', async () => {
+    await createFlag();
+    expect((await createFlag()).status).toBe(409);
+    expect(await AuditEntry.countDocuments()).toBe(1);
+  });
+
+  it('names the invalid fields', async () => {
+    const res = await createFlag({ key: 'Bad Key', rolloutPercentage: 101 });
+    expect(res.status).toBe(400);
+    expect(res.body.error.fields.map((f: { field: string }) => f.field)).toEqual(['key', 'rolloutPercentage']);
+  });
+
+  it('records before and after values when a flag changes', async () => {
+    await createFlag();
+    await asAdmin('patch', '/api/flags/new-checkout').send({ version: 1, rolloutPercentage: 10 });
+    const [latest] = (await asAdmin('get', '/api/flags/new-checkout/history')).body;
+    expect(latest).toMatchObject({
+      action: 'updated',
+      actor: ADMIN.email,
+      changes: [{ field: 'rolloutPercentage', before: 0, after: 10 }],
+    });
+  });
+
+  it('accepts only one of two simultaneous edits', async () => {
+    await createFlag();
+    const edit = (rolloutPercentage: number) =>
+      asAdmin('patch', '/api/flags/new-checkout').send({ version: 1, rolloutPercentage });
+    const results = await Promise.all([edit(20), edit(30)]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(await AuditEntry.countDocuments({ action: 'updated' })).toBe(1);
+  });
+
+  it('undoes the change if its audit entry cannot be saved', async () => {
+    await createFlag();
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+    vi.spyOn(AuditEntry, 'create').mockRejectedValueOnce(new Error('disk full'));
+    const res = await asAdmin('patch', '/api/flags/new-checkout').send({ version: 1, enabled: true });
+    expect(res.status).toBe(500);
+    expect((await Flag.findOne({ key: 'new-checkout' }))?.enabled).toBe(false);
+  });
+
+  it('deletes a flag but keeps its history', async () => {
+    await createFlag();
+    expect((await asAdmin('delete', '/api/flags/new-checkout')).status).toBe(204);
+    expect((await asAdmin('get', '/api/flags/new-checkout')).status).toBe(404);
+    expect((await asAdmin('get', '/api/flags/new-checkout/history')).body).toHaveLength(2);
+  });
+});
+
+describe('evaluating flags', () => {
+  it('answers without sign-in and explains the decision', async () => {
+    await createFlag({ enabled: true, allowlist: ['priya'] });
+    const res = await request(app).post('/api/evaluate').send({ flagKey: 'new-checkout', userId: 'priya' });
+    expect(res.body).toEqual({ flagKey: 'new-checkout', userId: 'priya', enabled: true, reason: 'ALLOWLIST' });
+  });
+
+  it('returns 404 for an unknown flag and 400 for malformed JSON', async () => {
+    const unknown = await request(app).post('/api/evaluate').send({ flagKey: 'missing', userId: 'priya' });
+    const malformed = await request(app).post('/api/evaluate').type('json').send('{oops');
+    expect([unknown.status, malformed.status]).toEqual([404, 400]);
+  });
+
+  it('simulates unsaved settings', async () => {
+    const res = await asAdmin('post', '/api/simulate').send({
+      flag: { key: 'draft', enabled: true, rolloutPercentage: 100, allowlist: [] },
+      userIds: ['a', 'b'],
+    });
+    expect(res.body.map((d: { reason: string }) => d.reason)).toEqual(['IN_ROLLOUT', 'IN_ROLLOUT']);
+  });
+});
