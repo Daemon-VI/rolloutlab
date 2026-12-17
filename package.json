@@ -12,6 +12,6 @@
     "build": "npm run build -w client && npm run build -w server",
     "start": "npm start -w server",
     "typecheck": "npm run typecheck --workspaces",
-    "test": "npm test -w server"
+    "test": "npm test -w server && npm test -w client"
   }
 }
